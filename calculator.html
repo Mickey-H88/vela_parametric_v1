@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vela Parametric — Portfolio Simulation</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #1a1a2e;
+      --surface: #16213e;
+      --text: #ffffff;
+      --muted: #a0a0b8;
+      --gold: #d4af37;
+      --border: rgba(212, 175, 55, 0.35);
+      --danger: #e85d4c;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+    }
+    h1 {
+      font-size: clamp(1.35rem, 4vw, 1.75rem);
+      font-weight: 700;
+      margin: 0 0 6px;
+      letter-spacing: -0.02em;
+    }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-bottom: 28px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .label {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.25);
+      color: var(--text);
+      font-size: 1rem;
+    }
+    input:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    input:focus {
+      outline: 2px solid var(--gold);
+      outline-offset: 1px;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .pill {
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .pill:hover { border-color: var(--gold); }
+    .pill.active {
+      background: rgba(212, 175, 55, 0.2);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .field { margin-bottom: 18px; }
+    .horizon-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    input[type="range"] {
+      flex: 1;
+      min-width: 160px;
+      accent-color: var(--gold);
+    }
+    .horizon-val {
+      font-variant-numeric: tabular-nums;
+      color: var(--gold);
+      font-weight: 600;
+      min-width: 5ch;
+    }
+    .btn-run {
+      width: 100%;
+      margin-top: 8px;
+      padding: 14px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #c9a227 0%, var(--gold) 100%);
+      color: #1a1a2e;
+      cursor: pointer;
+    }
+    .btn-run:hover { filter: brightness(1.06); }
+    .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
+    .error {
+      display: none;
+      background: rgba(232, 93, 76, 0.15);
+      border: 1px solid rgba(232, 93, 76, 0.5);
+      color: #ffb4a8;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 14px;
+      font-size: 0.9rem;
+    }
+    .results { display: none; margin-top: 28px; }
+    .results.visible { display: block; }
+    .hero {
+      text-align: center;
+      font-size: clamp(1.1rem, 3.5vw, 1.45rem);
+      font-weight: 600;
+      margin-bottom: 22px;
+      line-height: 1.35;
+    }
+    .hero strong { color: var(--gold); }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: rgba(0,0,0,0.15);
+    }
+    .stat-card .k { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+    .stat-card .v { font-size: 1.15rem; font-weight: 700; color: var(--gold); margin-top: 6px; }
+    .fee-line {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+    }
+    .fee-line strong { color: var(--text); }
+    .chart-wrap {
+      position: relative;
+      height: 260px;
+      margin-bottom: 24px;
+    }
+    .advice-box {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .spin {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid #1a1a2e;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Vela Parametric</h1>
+    <p class="subtitle">Monte Carlo portfolio paths from your assumptions — no market data required.</p>
+
+    <div class="card">
+      <span class="label">Risk preset</span>
+      <div class="pill-row" id="preset-pills" role="group" aria-label="Presets">
+        <button type="button" class="pill" data-preset="conservative">Conservative</button>
+        <button type="button" class="pill" data-preset="balanced">Balanced</button>
+        <button type="button" class="pill" data-preset="growth">Growth</button>
+        <button type="button" class="pill" data-preset="high_growth">High Growth</button>
+        <button type="button" class="pill active" data-preset="custom">Custom</button>
+      </div>
+
+      <div class="field">
+        <label class="label" for="starting">Starting portfolio value ($)</label>
+        <input type="number" id="starting" min="1000" max="50000000" step="1000" value="500000" />
+      </div>
+      <div class="field">
+        <label class="label" for="contribution">Annual contribution</label>
+        <input type="number" id="contribution" min="0" max="1000000" step="500" value="12000" />
+      </div>
+      <div class="field">
+        <label class="label" for="horizon">Investment horizon (years)</label>
+        <div class="horizon-row">
+          <input type="range" id="horizon" min="1" max="50" value="30" />
+          <span class="horizon-val" id="horizon-display">30</span>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="return-pct">Expected annual return (%)</label>
+        <input type="number" id="return-pct" min="0" max="30" step="0.1" value="8" />
+      </div>
+      <div class="field">
+        <label class="label" for="vol-pct">Annual volatility (%)</label>
+        <input type="number" id="vol-pct" min="0" max="60" step="0.1" value="14" />
+      </div>
+      <div class="field">
+        <label class="label" for="fee-pct">Annual fee %</label>
+        <input type="number" id="fee-pct" min="0" max="5" step="0.01" value="0.5" />
+      </div>
+      <div class="field">
+        <label class="label" for="withdraw-pct">Annual withdrawal % (FIRE/drawdown)</label>
+        <input type="number" id="withdraw-pct" min="0" max="20" step="0.1" value="0" />
+      </div>
+
+      <button type="button" class="btn-run" id="btn-run">Run Simulation</button>
+      <div class="error" id="error-banner"></div>
+    </div>
+
+    <div class="results" id="results">
+      <div class="hero" id="hero-stat"></div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="k">Median outcome</div>
+          <div class="v" id="stat-med">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="k">10th percentile</div>
+          <div class="v" id="stat-p10">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="k">90th percentile</div>
+          <div class="v" id="stat-p90">—</div>
+        </div>
+      </div>
+      <p class="fee-line" id="fee-line"></p>
+      <div class="card chart-wrap">
+        <canvas id="chart-canvas"></canvas>
+      </div>
+      <div class="advice-box">
+        This tool provides general mathematical information only. It has been prepared without taking into account your
+        personal objectives, financial situation or needs. It is not financial advice. Consider seeking advice from a licensed
+        financial adviser who can assess your individual circumstances.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      conservative: { return_pct: 4.5, vol_pct: 5.0 },
+      balanced: { return_pct: 6.5, vol_pct: 10.0 },
+      growth: { return_pct: 8.0, vol_pct: 14.0 },
+      high_growth: { return_pct: 9.5, vol_pct: 18.0 },
+    };
+
+    const startingEl = document.getElementById('starting');
+    const contributionEl = document.getElementById('contribution');
+    const horizonEl = document.getElementById('horizon');
+    const horizonDisplay = document.getElementById('horizon-display');
+    const returnEl = document.getElementById('return-pct');
+    const volEl = document.getElementById('vol-pct');
+    const feeEl = document.getElementById('fee-pct');
+    const withdrawEl = document.getElementById('withdraw-pct');
+    const btnRun = document.getElementById('btn-run');
+    const errBanner = document.getElementById('error-banner');
+    const resultsEl = document.getElementById('results');
+    const pillRow = document.getElementById('preset-pills');
+
+    let currentPreset = 'custom';
+    let chartInstance = null;
+
+    function aud(n) {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return '—';
+      const abs = Math.abs(v);
+      if (abs >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+      if (abs >= 1000) return '$' + Math.round(v).toLocaleString('en-AU');
+      return '$' + v.toFixed(0);
+    }
+
+    function setPreset(preset) {
+      currentPreset = preset;
+      pillRow.querySelectorAll('.pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.preset === preset);
+      });
+      const custom = preset === 'custom';
+      returnEl.disabled = !custom;
+      volEl.disabled = !custom;
+      if (!custom && PRESETS[preset]) {
+        returnEl.value = PRESETS[preset].return_pct;
+        volEl.value = PRESETS[preset].vol_pct;
+      }
+    }
+
+    pillRow.querySelectorAll('.pill').forEach(btn => {
+      btn.addEventListener('click', () => setPreset(btn.dataset.preset));
+    });
+
+    horizonEl.addEventListener('input', () => {
+      horizonDisplay.textContent = horizonEl.value;
+    });
+    horizonDisplay.textContent = horizonEl.value;
+
+    function showError(msg) {
+      errBanner.textContent = msg || '';
+      errBanner.style.display = msg ? 'block' : 'none';
+    }
+
+    function buildPayload() {
+      const years = parseInt(horizonEl.value, 10);
+      return {
+        starting_value: parseFloat(startingEl.value),
+        annual_contribution: parseFloat(contributionEl.value) || 0,
+        withdrawal_rate_pct: parseFloat(withdrawEl.value) || 0,
+        preset: currentPreset,
+        annual_return_pct: parseFloat(returnEl.value),
+        annual_volatility_pct: parseFloat(volEl.value),
+        annual_fee_pct: parseFloat(feeEl.value) || 0,
+        years,
+      };
+    }
+
+    function renderChart(years, p10, p50, p90) {
+      const labels = [];
+      for (let y = 1; y <= years; y++) labels.push('Year ' + y);
+      const ctx = document.getElementById('chart-canvas').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '10th percentile',
+              data: p10,
+              borderColor: 'rgba(160, 160, 184, 0.9)',
+              backgroundColor: 'transparent',
+              tension: 0.2,
+              pointRadius: 0,
+              borderWidth: 2,
+            },
+            {
+              label: 'Median',
+              data: p50,
+              borderColor: '#d4af37',
+              backgroundColor: 'transparent',
+              tension: 0.2,
+              pointRadius: 0,
+              borderWidth: 2.5,
+            },
+            {
+              label: '90th percentile',
+              data: p90,
+              borderColor: 'rgba(160, 160, 184, 0.9)',
+              backgroundColor: 'transparent',
+              tension: 0.2,
+              pointRadius: 0,
+              borderWidth: 2,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#a0a0b8', boxWidth: 12 },
+            },
+            tooltip: {
+              callbacks: {
+                label(ctx) {
+                  return ctx.dataset.label + ': ' + aud(ctx.raw);
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: '#a0a0b8', maxRotation: 45 },
+              grid: { color: 'rgba(212, 175, 55, 0.08)' },
+            },
+            y: {
+              ticks: {
+                color: '#a0a0b8',
+                callback(v) { return aud(v); },
+              },
+              grid: { color: 'rgba(212, 175, 55, 0.08)' },
+            },
+          },
+        },
+      });
+    }
+
+    btnRun.addEventListener('click', async () => {
+      showError('');
+      const payload = buildPayload();
+      if (payload.starting_value < 1000) {
+        showError('Starting value must be at least $1,000.');
+        return;
+      }
+      btnRun.disabled = true;
+      btnRun.innerHTML = '<span class="spin"></span> Running 5,000 simulations…';
+      try {
+        const res = await fetch('/api/v1/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        let data;
+        try { data = await res.json(); } catch (_) { data = {}; }
+        if (!res.ok) {
+          const d = data.detail;
+          const msg = typeof d === 'string' ? d : (Array.isArray(d) ? d.map(e => e.msg || e).join(' ') : 'Request failed');
+          throw new Error(msg || ('HTTP ' + res.status));
+        }
+
+        const years = data.inputs?.years ?? payload.years;
+        const surv = data.survival_probability ?? 0;
+        document.getElementById('hero-stat').innerHTML =
+          '<strong>' + surv.toFixed(1) + '%</strong> chance your portfolio survives <strong>' + years + '</strong> years';
+
+        document.getElementById('stat-med').textContent = aud(data.median_final_value);
+        document.getElementById('stat-p10').textContent = aud(data.p10_final_value);
+        document.getElementById('stat-p90').textContent = aud(data.p90_final_value);
+
+        const drag = data.fee_drag_dollars ?? 0;
+        document.getElementById('fee-line').innerHTML =
+          'Fees reduce your median outcome by ~<strong>' + aud(drag) + '</strong> over <strong>' + years + '</strong> years.';
+
+        renderChart(years, data.yearly_p10, data.yearly_p50, data.yearly_p90);
+        resultsEl.classList.add('visible');
+        resultsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (e) {
+        showError(e.message || 'Simulation failed.');
+      } finally {
+        btnRun.disabled = false;
+        btnRun.textContent = 'Run Simulation';
+      }
+    });
+  </script>
+</body>
+</html>
